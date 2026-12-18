@@ -1,0 +1,22 @@
+
+> ecotrack@1.0.0 test
+> node tests/api.test.js
+
+1. Testing emission factor calculations...
+   ✓ Emission calculations and validation passed.
+2. Verifying SQLite tables and seed data...
+   ✓ Database schema, health, and factors verified.
+3. Testing CRUD operations across all 4 categories + validation...
+TEST FAILURE: AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(initialTotal > 0)
+
+    at runTests (C:\Users\shaik.saina\Desktop\eco track\EcoTrack\tests\api.test.js:109:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}

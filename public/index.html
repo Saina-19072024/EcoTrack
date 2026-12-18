@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoTrack – AI Powered Carbon Footprint Monitoring System</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/vendor/chart.js/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">EcoTrack</span>
+          <span class="brand-sub">Carbon Intelligence</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="overview" type="button">
+          <span class="nav-icon" aria-hidden="true">📊</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="tracker" type="button">
+          <span class="nav-icon" aria-hidden="true">📝</span>
+          <span>Track Emissions</span>
+        </button>
+        <button class="nav-item" data-view="coach" type="button">
+          <span class="nav-icon" aria-hidden="true">🤖</span>
+          <span>AI Coach</span>
+        </button>
+        <button class="nav-item" data-view="reports" type="button">
+          <span class="nav-icon" aria-hidden="true">📈</span>
+          <span>Analytics &amp; Reports</span>
+        </button>
+        <button class="nav-item" data-view="settings" type="button">
+          <span class="nav-icon" aria-hidden="true">⚙️</span>
+          <span>Profile &amp; Factors</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" id="sidebarAvatar">AR</div>
+          <div class="user-meta">
+            <div class="user-name" id="sidebarUserName">Loading...</div>
+            <div class="user-target" id="sidebarUserTarget">Target: -- kg/day</div>
+          </div>
+        </div>
+        <div class="user-switcher-wrap">
+          <label for="activeUserSelect" class="sr-only">Active Profile</label>
+          <select id="activeUserSelect" class="select-compact"></select>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="icon-btn mobile-only" type="button" aria-label="Toggle Menu">
+            ☰
+          </button>
+          <div>
+            <h1 id="pageTitle" class="page-title">Carbon Footprint Overview</h1>
+            <p id="pageSubtitle" class="page-subtitle">Real-time emission telemetry backed by SQLite storage</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="quickLogBtn" class="btn btn-primary" type="button">+ Log Emission</button>
+        </div>
+      </header>
+
+      <!-- Global Toast Container -->
+      <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+      <main class="content-wrap">
+        <!-- VIEW 1: OVERVIEW DASHBOARD -->
+        <section id="view-overview" class="view active">
+          <div class="filter-bar card">
+            <div class="filter-group">
+              <span class="filter-label">Date Range:</span>
+              <div class="preset-pills" role="group" aria-label="Quick Date Filters">
+                <button class="pill-btn active" data-range="all" type="button">All Logged</button>
+                <button class="pill-btn" data-range="30" type="button">Last 30 Days</button>
+                <button class="pill-btn" data-range="7" type="button">Last 7 Days</button>
+                <button class="pill-btn" data-range="1" type="button">Today</button>
+              </div>
+            </div>
+            <div class="filter-dates">
+              <label class="inline-field">
+                <span>From</span>
+                <input type="date" id="dashStartDate" />
+              </label>
+              <label class="inline-field">
+                <span>To</span>
+                <input type="date" id="dashEndDate" />
+              </label>
+              <button id="dashApplyFilterBtn" class="btn btn-secondary btn-sm" type="button">Apply</button>
+              <button id="dashResetFilterBtn" class="btn btn-ghost btn-sm" type="button">Reset</button>
+            </div>
+          </div>
+
+          <!-- Top Time-Window KPIs -->
+          <div class="kpi-grid kpi-grid-4">
+            <article class="kpi-card kpi-highlight">
+              <div class="kpi-header">
+                <span class="kpi-label">Total Carbon Footprint</span>
+                <span class="kpi-badge badge-green">Filtered Scope</span>
+              </div>
+              <div class="kpi-value" id="kpiTotalCo2">--</div>
+              <div class="kpi-foot" id="kpiTotalRecords">0 total records</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Daily Emissions (Today)</span>
+                <span class="kpi-badge badge-slate">24h</span>
+              </div>
+              <div class="kpi-value" id="kpiDailyCo2">--</div>
+              <div class="kpi-foot" id="kpiDailyAvg">Avg: -- kg/day</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Weekly Emissions (7D)</span>
+                <span class="kpi-badge" id="kpiWeeklyDeltaBadge">--</span>
+              </div>
+              <div class="kpi-value" id="kpiWeeklyCo2">--</div>
+              <div class="kpi-foot" id="kpiPriorWeekCo2">Prior 7D: -- kg CO2e</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Monthly Emissions (30D)</span>
+                <span class="kpi-badge badge-slate">30 Days</span>
+              </div>
+              <div class="kpi-value" id="kpiMonthlyCo2">--</div>
+              <div class="kpi-foot" id="kpiMonthlyTarget">Daily goal: -- kg CO2e</div>
+            </article>
+          </div>
+
+          <!-- Category Breakdown Cards + Sustainability Score -->
+          <div class="dashboard-mid-grid">
+            <div class="category-cards-grid">
+              <article class="cat-card" data-jump-category="transportation">
+                <div class="cat-icon icon-transport">🚗</div>
+                <div class="cat-body">
+                  <div class="cat-title">Transportation</div>
+                  <div class="cat-co2" id="catTransportCo2">-- kg CO2e</div>
+                  <div class="cat-meta" id="catTransportMeta">0 km · 0 logs</div>
+                </div>
+              </article>
+
+              <article class="cat-card" data-jump-category="electricity">
+                <div class="cat-icon icon-electricity">⚡</div>
+                <div class="cat-body">
+                  <div class="cat-title">Electricity</div>
+                  <div class="cat-co2" id="catElectricityCo2">-- kg CO2e</div>
+                  <div class="cat-meta" id="catElectricityMeta">0 kWh · 0 logs</div>
+                </div>
+              </article>
+
+              <article class="cat-card" data-jump-category="water">
+                <div class="cat-icon icon-water">💧</div>
+                <div class="cat-body">
+                  <div class="cat-title">Water Consumption</div>
+                  <div class="cat-co2" id="catWaterLiters">-- L</div>
+                  <div class="cat-meta" id="catWaterMeta">0 kg CO2e · 0 logs</div>
+                </div>
+              </article>
+
+              <article class="cat-card" data-jump-category="waste">
+                <div class="cat-icon icon-waste">♻️</div>
+                <div class="cat-body">
+                  <div class="cat-title">Waste Generation</div>
+                  <div class="cat-co2" id="catWasteKg">-- kg</div>
+                  <div class="cat-meta" id="catWasteMeta">0 kg CO2e · 0 logs</div>
+                </div>
+              </article>
+            </div>
+
+            <!-- Sustainability Score Card -->
+            <article class="card score-card">
+              <div class="card-head">
+                <div>
+                  <h2>Sustainability Score</h2>
+                  <p class="muted-text" id="scoreSummaryText">Computed from real emission records</p>
+                </div>
+                <span class="grade-pill" id="scoreGradePill">--</span>
+              </div>
+              <div class="score-main">
+                <div class="score-ring-wrap">
+                  <svg class="score-ring" viewBox="0 0 120 120">
+                    <circle class="score-ring-bg" cx="60" cy="60" r="50" />
+                    <circle id="scoreRingFill" class="score-ring-fill" cx="60" cy="60" r="50" />
+                  </svg>
+                  <div class="score-ring-center">
+                    <span id="scoreNumber" class="score-num">--</span>
+                    <span class="score-denom">/ 100</span>
+                  </div>
+                </div>
+                <div class="score-metrics">
+                  <div class="score-status-label" id="scoreStatusLabel">Calculating...</div>
+                  <div class="mini-bar-row">
+                    <span>Low-Carbon Mobility</span>
+                    <span id="metricMobilityPct">--%</span>
+                  </div>
+                  <div class="mini-bar"><div id="barMobility" class="mini-bar-fill"></div></div>
+
+                  <div class="mini-bar-row">
+                    <span>Waste Diversion</span>
+                    <span id="metricWastePct">--%</span>
+                  </div>
+                  <div class="mini-bar"><div id="barWaste" class="mini-bar-fill"></div></div>
+
+                  <div class="mini-bar-row">
+                    <span>Clean Energy Index</span>
+                    <span id="metricCleanPct">--%</span>
+                  </div>
+                  <div class="mini-bar"><div id="barClean" class="mini-bar-fill"></div></div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="charts-grid">
+            <article class="card chart-card chart-wide">
+              <div class="card-head">
+                <div>
+                  <h2>Daily Carbon Emissions Trend</h2>
+                  <p class="muted-text">Stacked category breakdown from SQLite records (kg CO2e)</p>
+                </div>
+                <div class="chart-toggle-group">
+                  <button class="pill-btn active" id="trendBarBtn" type="button">Stacked Bar</button>
+                  <button class="pill-btn" id="trendLineBtn" type="button">Total Line</button>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="dashTrendChart"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-head">
+                <div>
+                  <h2>Emissions by Category</h2>
+                  <p class="muted-text">Share of total CO2e (kg)</p>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="dashCategoryChart"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-head">
+                <div>
+                  <h2>Weekly Emission Comparison</h2>
+                  <p class="muted-text">Rolling 4-week footprint (kg CO2e)</p>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="dashWeeklyChart"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <!-- Recent History Table -->
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>Recent Emission History</h2>
+                <p class="muted-text">Latest recorded activities and calculation formulas</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="viewAllHistoryBtn" type="button">View Full Reports</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Action</th>
+                    <th>Activity Summary</th>
+                    <th>Calculation Breakdown</th>
+                    <th class="text-right">CO2e (kg)</th>
+                  </tr>
+                </thead>
+                <tbody id="recentHistoryBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- VIEW 2: CARBON FOOTPRINT TRACKING (CRUD + LIVE CALCULATION) -->
+        <section id="view-tracker" class="view">
+          <div class="tracker-tabs" role="tablist" aria-label="Emission Categories">
+            <button class="tab-btn active" data-category="transportation" type="button">🚗 Transportation</button>
+            <button class="tab-btn" data-category="electricity" type="button">⚡ Electricity</button>
+            <button class="tab-btn" data-category="water" type="button">💧 Water</button>
+            <button class="tab-btn" data-category="waste" type="button">♻️ Waste</button>
+          </div>
+
+          <div class="tracker-layout">
+            <!-- Form Card -->
+            <article class="card tracker-form-card">
+              <div class="card-head">
+                <div>
+                  <h2 id="trackerFormTitle">Log Transportation Emission</h2>
+                  <p class="muted-text" id="trackerFormSubtitle">Enter details to compute CO2e using documented factors</p>
+                </div>
+                <button id="cancelEditBtn" class="btn btn-ghost btn-sm hidden" type="button">Cancel Edit</button>
+              </div>
+
+              <form id="emissionForm" novalidate>
+                <div id="formErrorBanner" class="inline-alert error hidden" role="alert"></div>
+
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="recordDateInput">Date <span class="req">*</span></label>
+                    <input type="date" id="recordDateInput" required />
+                  </div>
+
+                  <!-- Transportation Fields -->
+                  <div class="form-field cat-field" data-cat="transportation">
+                    <label for="vehicleTypeSelect">Vehicle Type <span class="req">*</span></label>
+                    <select id="vehicleTypeSelect"></select>
+                  </div>
+                  <div class="form-field cat-field" data-cat="transportation">
+                    <label for="fuelTypeSelect">Fuel / Drivetrain <span class="req">*</span></label>
+                    <select id="fuelTypeSelect"></select>
+                  </div>
+                  <div class="form-field cat-field" data-cat="transportation">
+                    <label for="distanceKmInput">Distance (km) <span class="req">*</span></label>
+                    <input type="number" id="distanceKmInput" min="0" max="100000" step="0.1" placeholder="e.g. 18.5" />
+                  </div>
+
+                  <!-- Electricity Fields -->
+                  <div class="form-field cat-field hidden" data-cat="electricity">
+                    <label for="kwhInput">Electricity Used (kWh) <span class="req">*</span></label>
+                    <input type="number" id="kwhInput" min="0" max="1000000" step="0.1" placeholder="e.g. 12.4" />
+                  </div>
+                  <div class="form-field cat-field hidden" data-cat="electricity">
+                    <label for="electricitySourceSelect">Grid / Energy Source</label>
+                    <select id="electricitySourceSelect"></select>
+                  </div>
+
+                  <!-- Water Fields -->
+                  <div class="form-field cat-field hidden" data-cat="water">
+                    <label for="waterLitersInput">Water Consumed (Liters) <span class="req">*</span></label>
+                    <input type="number" id="waterLitersInput" min="0" max="10000000" step="1" placeholder="e.g. 180" />
+                  </div>
+                  <div class="form-field cat-field hidden" data-cat="water">
+                    <label for="waterUsageSelect">Usage Type</label>
+                    <select id="waterUsageSelect"></select>
+                  </div>
+
+                  <!-- Waste Fields -->
+                  <div class="form-field cat-field hidden" data-cat="waste">
+                    <label for="wasteCategorySelect">Waste Category <span class="req">*</span></label>
+                    <select id="wasteCategorySelect"></select>
+                  </div>
+                  <div class="form-field cat-field hidden" data-cat="waste">
+                    <label for="wasteWeightInput">Weight (kg) <span class="req">*</span></label>
+                    <input type="number" id="wasteWeightInput" min="0" max="100000" step="0.1" placeholder="e.g. 2.5" />
+                  </div>
+
+                  <div class="form-field form-field-full">
+                    <label for="notesInput">Notes (optional)</label>
+                    <input type="text" id="notesInput" maxlength="250" placeholder="e.g. Daily commute, utility meter reading..." />
+                  </div>
+                </div>
+
+                <!-- Live Calculation Breakdown Box -->
+                <div class="calc-preview" aria-live="polite">
+                  <div class="calc-preview-header">
+                    <span>Live Calculation Breakdown</span>
+                    <strong id="calcPreviewResult">0.000 kg CO2e</strong>
+                  </div>
+                  <div class="calc-formula" id="calcPreviewFormula">Enter quantity to preview calculation</div>
+                  <div class="calc-source" id="calcPreviewSource">Source: --</div>
+                </div>
+
+                <div class="form-actions">
+                  <button id="submitRecordBtn" class="btn btn-primary" type="submit">Save Record</button>
+                  <button id="resetFormBtn" class="btn btn-secondary" type="button">Clear</button>
+                </div>
+              </form>
+            </article>
+
+            <!-- Records List Card -->
+            <article class="card tracker-table-card">
+              <div class="card-head">
+                <div>
+                  <h2 id="trackerTableTitle">Transportation Records</h2>
+                  <p class="muted-text" id="trackerTableCount">0 records</p>
+                </div>
+                <div class="table-filters">
+                  <input type="search" id="recordSearchInput" placeholder="Search notes or type..." aria-label="Search records" />
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead id="trackerTableHead"></thead>
+                  <tbody id="trackerTableBody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 3: AI SUSTAINABILITY COACH -->
+        <section id="view-coach" class="view">
+          <div class="card coach-hero">
+            <div class="coach-hero-text">
+              <span class="kpi-badge badge-green">Analytical Engine · Real DB Telemetry</span>
+              <h2>AI Sustainability Coach</h2>
+              <p id="coachSummaryText">Analyzing your emission records...</p>
+            </div>
+            <div class="coach-hero-stats">
+              <div class="coach-stat">
+                <span class="coach-stat-label">Records Analyzed</span>
+                <strong id="coachRecordsCount">--</strong>
+              </div>
+              <div class="coach-stat">
+                <span class="coach-stat-label">Top Driver</span>
+                <strong id="coachTopDriver">--</strong>
+              </div>
+              <div class="coach-stat">
+                <span class="coach-stat-label">Potential Savings</span>
+                <strong id="coachSavingsKg" class="text-green">--</strong>
+              </div>
+            </div>
+            <div>
+              <button id="refreshCoachBtn" class="btn btn-primary" type="button">↻ Re-Analyze My Data</button>
+            </div>
+          </div>
+
+          <div id="coachRecommendationsGrid" class="coach-grid"></div>
+        </section>
+
+        <!-- VIEW 4: ANALYTICS & REPORTS -->
+        <section id="view-reports" class="view">
+          <div class="filter-bar card">
+            <div class="filter-group">
+              <span class="filter-label">Granularity:</span>
+              <div class="preset-pills" id="reportPeriodGroup">
+                <button class="pill-btn active" data-period="daily" type="button">Daily</button>
+                <button class="pill-btn" data-period="weekly" type="button">Weekly</button>
+                <button class="pill-btn" data-period="monthly" type="button">Monthly</button>
+              </div>
+            </div>
+            <div class="filter-dates">
+              <label class="inline-field">
+                <span>From</span>
+                <input type="date" id="reportStartDate" />
+              </label>
+              <label class="inline-field">
+                <span>To</span>
+                <input type="date" id="reportEndDate" />
+              </label>
+              <button id="runReportBtn" class="btn btn-primary btn-sm" type="button">Generate Report</button>
+              <button id="exportCsvBtn" class="btn btn-secondary btn-sm" type="button">⬇ Export CSV</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-4">
+            <article class="kpi-card">
+              <div class="kpi-label">Report Total Emissions</div>
+              <div class="kpi-value" id="repTotalKg">--</div>
+              <div class="kpi-foot" id="repRecordCount">0 records in range</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Active Periods</div>
+              <div class="kpi-value" id="repActivePeriods">--</div>
+              <div class="kpi-foot" id="repPeriodLabel">Daily buckets</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Avg per Active Period</div>
+              <div class="kpi-value" id="repAvgKg">--</div>
+              <div class="kpi-foot">kg CO2e</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Peak Emission Period</div>
+              <div class="kpi-value" id="repPeakPeriod">--</div>
+              <div class="kpi-foot" id="repPeakKg">-- kg CO2e</div>
+            </article>
+          </div>
+
+          <div class="charts-grid reports-charts-grid">
+            <article class="card chart-card">
+              <div class="card-head">
+                <div>
+                  <h2>Emissions Trend by Period</h2>
+                  <p class="muted-text" id="repTrendSubtitle">Daily / Weekly / Monthly breakdown</p>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="reportTrendChart"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-head">
+                <div>
+                  <h2>Category-Wise Comparison</h2>
+                  <p class="muted-text">Total kg CO2e by sector in selected range</p>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="reportCategoryChart"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>Period Breakdown Summary</h2>
+                <p class="muted-text">Aggregated emissions across categories</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Period</th>
+                    <th class="text-right">Transportation (kg)</th>
+                    <th class="text-right">Electricity (kg)</th>
+                    <th class="text-right">Water (kg)</th>
+                    <th class="text-right">Waste (kg)</th>
+                    <th class="text-right">Total CO2e (kg)</th>
+                  </tr>
+                </thead>
+                <tbody id="reportSummaryBody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>Emission History Audit Log</h2>
+                <p class="muted-text">Permanent database log of additions, edits, and deletions</p>
+              </div>
+              <select id="historyCategoryFilter" class="select-compact" aria-label="Filter history by category">
+                <option value="all">All Categories</option>
+                <option value="transportation">Transportation</option>
+                <option value="electricity">Electricity</option>
+                <option value="water">Water</option>
+                <option value="waste">Waste</option>
+              </select>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Action</th>
+                    <th>Summary</th>
+                    <th>Calculation</th>
+                    <th class="text-right">Delta (kg)</th>
+                  </tr>
+                </thead>
+                <tbody id="reportHistoryBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- VIEW 5: PROFILE & EMISSION FACTORS -->
+        <section id="view-settings" class="view">
+          <div class="settings-grid">
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Active User Profile &amp; Sustainability Target</h2>
+                  <p class="muted-text">Persisted in SQLite `users` table and used to score daily emissions</p>
+                </div>
+              </div>
+              <form id="profileForm" novalidate>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="profileNameInput">Full Name <span class="req">*</span></label>
+                    <input type="text" id="profileNameInput" required />
+                  </div>
+                  <div class="form-field">
+                    <label for="profileEmailInput">Email</label>
+                    <input type="email" id="profileEmailInput" disabled />
+                  </div>
+                  <div class="form-field">
+                    <label for="profileTargetInput">Daily Carbon Target (kg CO2e/day) <span class="req">*</span></label>
+                    <input type="number" id="profileTargetInput" min="0.5" max="1000" step="0.5" required />
+                  </div>
+                  <div class="form-field">
+                    <label for="profileHouseholdInput">Household Size <span class="req">*</span></label>
+                    <input type="number" id="profileHouseholdInput" min="1" max="50" step="1" required />
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-primary" type="submit">Update Profile</button>
+                </div>
+              </form>
+
+              <hr class="divider" />
+
+              <h3>Create Additional User Profile</h3>
+              <form id="newUserForm" novalidate>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="newUserName">Name <span class="req">*</span></label>
+                    <input type="text" id="newUserName" placeholder="e.g. Jordan Lee" required />
+                  </div>
+                  <div class="form-field">
+                    <label for="newUserEmail">Email <span class="req">*</span></label>
+                    <input type="email" id="newUserEmail" placeholder="jordan@example.com" required />
+                  </div>
+                  <div class="form-field">
+                    <label for="newUserTarget">Daily Target (kg CO2e)</label>
+                    <input type="number" id="newUserTarget" min="0.5" max="1000" step="0.5" value="8.5" />
+                  </div>
+                  <div class="form-field">
+                    <label for="newUserHousehold">Household Size</label>
+                    <input type="number" id="newUserHousehold" min="1" max="50" step="1" value="1" />
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-secondary" type="submit">+ Add User Profile</button>
+                </div>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Documented Emission Factors</h2>
+                  <p class="muted-text">Standardized factors (DEFRA / EPA / IEA) powering EcoTrack calculations</p>
+                </div>
+              </div>
+              <div id="factorsReferenceContainer" class="factors-list"></div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <h3 id="deleteModalTitle">Confirm Deletion</h3>
+      <p id="deleteModalMessage">Are you sure you want to delete this emission record? This action updates your dashboard and emission history permanently.</p>
+      <div class="modal-actions">
+        <button id="cancelDeleteBtn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger" type="button">Delete Record</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/charts.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
